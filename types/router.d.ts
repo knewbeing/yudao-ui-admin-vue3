@@ -41,6 +41,7 @@ interface RouteMetaCustom extends Record<string | number | symbol, unknown> {
   alwaysShow?: boolean
   title?: string
   titleSuffix?: string
+  menuUnavailable?: MenuUnavailable
   icon?: string
   noCache?: boolean
   viewKey?: string
@@ -67,6 +68,11 @@ type Component<T = any> =
 // RouteRecordRaw 为联合类型，Omit 后 component/children 仍为 vue-router 的类型，
 // 与下方自定义的 component（含 string）、children（自定义记录数组）不兼容，需一并排除
 declare global {
+  interface MenuUnavailable {
+    type: 'missing-view' | 'missing-module' | 'configured'
+    target: string
+  }
+
   interface AppRouteRecordRaw extends Omit<RouteRecordRaw, 'meta' | 'component' | 'children'> {
     name: string
     meta: RouteMetaCustom

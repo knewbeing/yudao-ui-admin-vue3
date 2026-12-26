@@ -10,7 +10,7 @@ import { cloneDeep, isHttpUrl } from '@/utils'
 import { openWindow } from '@/utils/window'
 import { useDesign } from '@/hooks/web/useDesign'
 import { createRouteLocation } from '@/utils/route-params'
-import { getRouteTitle } from '@/utils/route-title'
+import { getMenuUnavailableReason, getRouteTitle } from '@/utils/route-title'
 import { getRootPath, isHeaderMixedNavLayout, isTwoColumnLayout } from '@/utils/layout'
 import { getRootMenuRoute, normalizeMenuTargetPath } from '@/layout/components/menu/menu-route'
 
@@ -329,6 +329,9 @@ export default defineComponent({
                 const fullTabPath = getFullTabPath(v)
                 const item = getTabItem(v)
                 const active = isActive(fullTabPath)
+                const reason = getMenuUnavailableReason(item.meta)
+                const title = getRouteTitle(item.meta)
+                const label = reason ? `${title} · ${t('layout.menuUnavailable.label')}` : title
                 // 原生 button，可键盘聚焦、Enter/Space 触发；
                 // 收起时只显示图标，以 aria-label 提供可访问名称，并以 title 悬停提示标题
                 // （展开时标题已可见，不重复提示）；以完整路径作 key，重排时焦点不错位到其它路由
@@ -336,8 +339,8 @@ export default defineComponent({
                   <button
                     key={fullTabPath}
                     type="button"
-                    aria-label={getRouteTitle(item.meta)}
-                    title={unref(showTitle) ? undefined : getRouteTitle(item.meta)}
+                    aria-label={label}
+                    title={reason || (unref(showTitle) ? undefined : title)}
                     aria-current={active ? 'true' : undefined}
                     class={[
                       `${prefixCls}__item`,
@@ -356,7 +359,7 @@ export default defineComponent({
                     </span>
                     {!unref(showTitle) ? undefined : (
                       <span class={`${prefixCls}__title block mt-5px break-words px-2px`}>
-                        {getRouteTitle(item.meta)}
+                        {label}
                       </span>
                     )}
                   </button>

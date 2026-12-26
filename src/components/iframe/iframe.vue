@@ -4,17 +4,30 @@ defineOptions({ name: 'IFrame' })
 const props = withDefaults(defineProps<{ src?: string }>(), { src: '' })
 const loading = ref(true)
 const frameRef = ref<HTMLIFrameElement | null>(null)
+const src = computed(() => {
+  const { hostname } = window.location
+  if (
+    !import.meta.env.DEV ||
+    !props.src.startsWith(`${import.meta.env.VITE_BASE_URL}/`) ||
+    (hostname !== 'localhost' && hostname !== '127.0.0.1')
+  ) {
+    return props.src
+  }
+  // 本地后端的内嵌页面与管理端使用同一个回环域名，避免被当成跨站页面。
+  return props.src.replace(
+    /^(?<scheme>https?:\/\/)(?:localhost|127\.0\.0\.1)(?=[:/])/i,
+    `$<scheme>${hostname}`
+  )
+})
+
 /** 加载完成：通过模板的 @load 绑定，在 iframe 创建时就注册，不会错过加载事件 */
 function handleLoad() {
   loading.value = false
 }
 
-watch(
-  () => props.src,
-  () => {
-    loading.value = true
-  }
-)
+watch(src, () => {
+  loading.value = true
+})
 
 /** 卸载 */
 onBeforeUnmount(() => {
@@ -31,7 +44,7 @@ onBeforeUnmount(() => {
   >
     <iframe
       ref="frameRef"
-      :src="props.src"
+      :src="src"
       @load="handleLoad"
       frameborder="0"
       scrolling="auto"

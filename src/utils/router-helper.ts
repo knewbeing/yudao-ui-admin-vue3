@@ -72,6 +72,31 @@ const ParentLayout = defineComponent({
 const getParentLayout = () => ParentLayout
 
 const IFrameView = () => import('@/views/iframe/index.vue')
+const UnavailableMenuView = () => import('@/views/error/menu-unavailable.vue')
+
+const optionalMenuModules: Readonly<Record<string, readonly string[]>> = {
+  ai: ['ai'],
+  bpm: ['bpm'],
+  'chart-center': ['eam'],
+  cms: ['cms'],
+  crm: ['crm'],
+  eam: ['eam'],
+  erp: ['erp'],
+  fms: ['fms'],
+  hrm: ['hrm'],
+  im: ['im'],
+  iot: ['iot'],
+  mall: ['product', 'promotion', 'trade', 'statistics'],
+  member: ['member'],
+  mes: ['mes'],
+  mp: ['mp'],
+  oa: ['oa'],
+  pay: ['pay'],
+  pms: ['pms'],
+  report: ['report'],
+  wms: ['wms'],
+  workbench: ['eam']
+}
 
 /** 获取去掉 matched 的原始路由 */
 export const getRawRoute = (route: RouteLocationNormalized): RouteLocationNormalized => {
@@ -94,7 +119,7 @@ export const getRawRoute = (route: RouteLocationNormalized): RouteLocationNormal
 /**
  * 查找后端菜单对应的视图组件：后端传了 component 时按 component 匹配（精确路径优先，未命中再模糊包含），
  * 未传时按 path 匹配（模糊包含，规则同原逻辑）。
- * 找不到时输出诊断，仍返回 undefined，不阻断路由注册与登录；
+ * 找不到时输出诊断，由调用方显示不可用页面，不阻断路由注册与登录；
  * 构建时去除 console（VITE_DROP_CONSOLE）的环境看不到该日志
  */
 const findViewComponent = (route: AppCustomRouteRecordRaw, modulesRoutesKeys: string[]) => {
@@ -112,8 +137,18 @@ const findViewComponent = (route: AppCustomRouteRecordRaw, modulesRoutesKeys: st
   return modules[key]
 }
 
+interface MenuAvailability {
+  modules?: ReadonlySet<string>
+  reasons?: Readonly<Record<string, string>>
+}
+
 /** 后端控制路由生成 */
-export const generateRoute = (routes: AppCustomRouteRecordRaw[]): AppRouteRecordRaw[] => {
+export const generateRoute = (
+  routes: AppCustomRouteRecordRaw[],
+  availability: MenuAvailability = {},
+  parentUnavailable?: MenuUnavailable,
+  parentPath = '/'
+): AppRouteRecordRaw[] => {
   const res: AppRouteRecordRaw[] = []
   const modulesRoutesKeys = Object.keys(modules)
   for (const route of routes) {
@@ -128,18 +163,40 @@ export const generateRoute = (routes: AppCustomRouteRecordRaw[]): AppRouteRecord
       route.path = pathRoute.path
     }
     // 1. 生成 meta 菜单元数据
-    const meta = {
+    const external = isHttpUrl(route.path)
+    const fullPath = external ? route.path : pathResolve(parentPath, route.path)
+    const menuRoot = route.path.replace(/^\//, '').split('/')[0]
+    const expectedModules = Number(route.parentId) === 0 ? optionalMenuModules[menuRoot] : undefined
+    const availableModules = availability.modules
+    const configuredReason = external ? undefined : availability.reasons?.[fullPath]
+    const moduleUnavailable: MenuUnavailable | undefined = external
+      ? undefined
+      : (parentUnavailable ??
+        (configuredReason && typeof configuredReason === 'string'
+          ? { type: 'configured', target: configuredReason }
+          : availableModules && expectedModules?.every((module) => !availableModules.has(module))
+            ? { type: 'missing-module', target: expectedModules.join(' / ') }
+            : undefined))
+    const meta: RouteMeta = {
       title: route.name,
       // 标记 title 为后端菜单原文，展示时不按语言 key 翻译（见 getRouteTitle）
       titleSource: BACKEND_TITLE_SOURCE,
       icon: route.icon,
       hidden: !route.visible,
       noCache: !route.keepAlive,
+      menuUnavailable: moduleUnavailable,
       alwaysShow:
         route.children &&
         route.children.length > 0 &&
         (route.alwaysShow !== undefined ? route.alwaysShow : true)
-    } as any
+    }
+    const resolveMenuView = () => {
+      const view = findViewComponent(route, modulesRoutesKeys)
+      if (!view) {
+        meta.menuUnavailable = { type: 'missing-view', target: route.component || route.path }
+      }
+      return meta.menuUnavailable ? UnavailableMenuView : view
+    }
     // 后端 MenuDO.component 或 path 可通过 ?/# 携带菜单参数。
     const routeQuery = {
       ...((route.meta?.query as Record<string, any> | undefined) || {}),
@@ -190,7 +247,7 @@ export const generateRoute = (routes: AppCustomRouteRecordRaw[]): AppRouteRecord
         redirect: route.redirect,
         meta: meta
       }
-      childrenData.component = findViewComponent(route, modulesRoutesKeys)
+      childrenData.component = resolveMenuView()
       data.children = [childrenData]
     } else {
       // 目录
@@ -224,10 +281,10 @@ export const generateRoute = (routes: AppCustomRouteRecordRaw[]): AppRouteRecord
         // 菜单
       } else {
         // 对后端传component组件路径和不传做兼容（如果后端传component组件路径，那么path可以随便写，如果不传，component组件路径会根path保持一致）
-        data.component = findViewComponent(route, modulesRoutesKeys)
+        data.component = resolveMenuView()
       }
       if (route.children) {
-        data.children = generateRoute(route.children)
+        data.children = generateRoute(route.children, availability, moduleUnavailable, fullPath)
         // Vue Router 要求路由 name 全局唯一；后端菜单可能生成父子同名，例如 /mall/trade/delivery/express。
         // 父级只有一个同名默认页时才折叠；存在兄弟节点时必须保留子菜单，例如商城装修下的装修模板。
         const sameNameChild = findDescendantRouteByName(data.children, data.name)
@@ -246,6 +303,7 @@ export const generateRoute = (routes: AppCustomRouteRecordRaw[]): AppRouteRecord
             data.children = remainingChildren
             data.meta = {
               ...data.meta,
+              menuUnavailable: sameNameChild.meta.menuUnavailable,
               alwaysShow: remainingChildren.length > 0 ? data.meta.alwaysShow : false
             }
           }

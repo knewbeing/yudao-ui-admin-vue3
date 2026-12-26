@@ -16,6 +16,7 @@ import { pathResolve } from '@/utils/router-helper'
 import { getRouteTitle } from '@/utils/route-title'
 
 import { useRenderMenuItem } from './components/use-render-menu-item'
+import { useRenderMenuTitle } from './components/use-render-menu-title'
 import { hasOneShowingChild } from './helper'
 import {
   findRouteByPath,
@@ -63,6 +64,7 @@ export default defineComponent({
   },
   setup(props) {
     const { t } = useI18n()
+    const { renderMenuTitle } = useRenderMenuTitle()
 
     const appStore = useAppStore()
 
@@ -575,7 +577,7 @@ export default defineComponent({
                 role="menuitem"
                 onClick={() => menuSelect(getOverflowMenuIndex(route))}
               >
-                {getRouteTitle(route.meta)}
+                {renderMenuTitle({ ...route.meta, icon: undefined })}
               </li>
             ))}
           </ul>

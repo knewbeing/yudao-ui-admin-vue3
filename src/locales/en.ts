@@ -12,6 +12,11 @@ export default {
     enterFullscreen: 'Enter fullscreen',
     exitFullscreen: 'Exit fullscreen',
     menuSearch: 'Search menu',
+    menuUnavailable: {
+      label: 'Unavailable',
+      'missing-module': 'The required backend module is not enabled: {target}',
+      'missing-view': 'The required frontend view is missing: {target}'
+    },
     menuSearchPlaceholder: 'Enter menu title or path',
     switchSize: 'Switch size',
     message: 'Messages',

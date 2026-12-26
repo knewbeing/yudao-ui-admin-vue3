@@ -147,7 +147,4 @@ onMounted(handleQuery)
       @pagination="handleRefresh"
     />
   </ContentWrap>
-
-  <!-- 表单弹窗：添加/修改 -->
-  <RecordForm ref="formRef" @success="handleRefresh" />
 </template>

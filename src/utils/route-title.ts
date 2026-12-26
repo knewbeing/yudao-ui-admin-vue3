@@ -19,3 +19,11 @@ export const getRouteTitle = (meta?: RouteMeta): string => {
   }
   return isBackendTitle(meta) ? title : useI18n().t(title)
 }
+
+export const getMenuUnavailableReason = (meta: RouteMeta): string | undefined => {
+  const reason = meta.menuUnavailable
+  if (!reason) return undefined
+  return reason.type === 'configured'
+    ? reason.target
+    : useI18n().t(`layout.menuUnavailable.${reason.type}`, { target: reason.target })
+}

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 
+import type { AuthPermissionInfoRespVO } from '@/api/login'
 import { store } from '@/store'
 import { cloneDeep } from '@/utils'
 import { routes } from '@/router/routes'
@@ -45,7 +46,12 @@ export const usePermissionStore = defineStore('permission', {
       if (roleRouters) {
         res = roleRouters as AppCustomRouteRecordRaw[]
       }
-      const routerMap: AppRouteRecordRaw[] = generateRoute(res)
+      const userInfo: AuthPermissionInfoRespVO | undefined = wsCache.get(CACHE_KEY.USER)
+      const modules = userInfo?.availableAdminApiModules
+      const routerMap = generateRoute(res, {
+        modules: Array.isArray(modules) ? new Set(modules) : undefined,
+        reasons: userInfo?.unavailableMenuReasons
+      })
       // 动态路由，404一定要放到最后面
       // preschooler：vue-router@4以后已支持静态404路由，此处可不再追加
       const addRouters = routerMap.concat([

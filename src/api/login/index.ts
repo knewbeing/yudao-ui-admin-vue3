@@ -30,6 +30,8 @@ export interface AuthPermissionInfoRespVO {
   roles: string[] // 角色标识数组
   permissions: string[] // 操作权限数组
   menus: AuthMenuRespVO[] // 菜单树
+  availableAdminApiModules?: string[]
+  unavailableMenuReasons?: Record<string, string>
 }
 
 export interface AuthQrcodeCreateRespVO {
