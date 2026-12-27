@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // 浏览器被强制结束后会残留 SingletonLock，js-debug 只判断文件是否存在，会误报“browser is already running”
+      "label": "debug: 清理调试浏览器残留锁",
+      "type": "shell",
+      "command": "for d in \"$HOME\"/.vscode-debug-browsers/*/; do l=\"$d\"SingletonLock; [ -L \"$l\" ] || continue; pid=$(readlink \"$l\" | sed \"s/.*-//\"); ps -p \"$pid\" >/dev/null 2>&1 || rm -f \"$d\"SingletonLock \"$d\"SingletonCookie \"$d\"SingletonSocket; done; exit 0",
+      "options": { "shell": { "executable": "/bin/bash", "args": ["-c"] } },
+      "windows": { "command": "exit 0", "options": { "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] } } },
+      "presentation": { "reveal": "never", "close": true },
+      "problemMatcher": []
+    }
+  ]
+}

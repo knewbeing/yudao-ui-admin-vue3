@@ -7,10 +7,13 @@
     {
       "type": "node",
       "request": "launch",
-      "name": "启动 Vue3 并调试 Edge",
+      "name": "Vue3 管理端：Edge 调试",
       "cwd": "${workspaceFolder}",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "env": {
         "NO_COLOR": "1",
         "VITE_OPEN": "false"
@@ -18,12 +21,22 @@
       "console": "internalConsole",
       "internalConsoleOptions": "openOnSessionStart",
       "outputCapture": "std",
+      "preLaunchTask": "debug: 清理调试浏览器残留锁",
       "serverReadyAction": {
         "pattern": "Local:\\s+(https?://\\S+)",
-        "uriFormat": "%s",
-        "action": "debugWithEdge",
-        "webRoot": "${workspaceFolder}"
+        "action": "startDebugging",
+        "name": "Vue3 管理端：Edge",
+        "killOnServerStop": true
       }
+    },
+    {
+      "name": "Vue3 管理端：Edge",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:80/",
+      "webRoot": "${workspaceFolder}",
+      // 每个项目使用独立的浏览器配置目录，避免多个调试会话争用同一个浏览器实例
+      "userDataDir": "${userHome}/.vscode-debug-browsers/yudao-admin-vue3-edge"
     }
   ]
 }
