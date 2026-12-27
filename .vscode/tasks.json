@@ -2,6 +2,17 @@
   "version": "2.0.0",
   "tasks": [
     {
+      // 全栈组合同时启动前后端时，后端约 40s 才就绪；浏览器先打开会全部请求失败（Network Error）。
+      // 48080 已监听立即通过；有后端进程正在启动则最多等 180s；30s 内无后端进程（只调前端）则直接通过
+      "label": "debug: 等待后端 48080 就绪",
+      "type": "shell",
+      "command": "for i in $(seq 1 180); do nc -z 127.0.0.1 48080 >/dev/null 2>&1 && exit 0; [ $i -gt 30 ] && ! pgrep -f [Y]udaoServerApplication >/dev/null && exit 0; sleep 1; done; exit 0",
+      "options": { "shell": { "executable": "/bin/bash", "args": ["-c"] } },
+      "windows": { "command": "exit 0", "options": { "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] } } },
+      "presentation": { "reveal": "never", "close": true },
+      "problemMatcher": []
+    },
+    {
       // 浏览器被强制结束后会残留 SingletonLock，js-debug 只判断文件是否存在，会误报“browser is already running”
       "label": "debug: 清理调试浏览器残留锁",
       "type": "shell",

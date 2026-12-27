@@ -36,6 +36,7 @@
       "url": "http://localhost:80/",
       "webRoot": "${workspaceFolder}",
       // 每个项目使用独立的浏览器配置目录，避免多个调试会话争用同一个浏览器实例
+      "preLaunchTask": "debug: 等待后端 48080 就绪",
       "userDataDir": "${userHome}/.vscode-debug-browsers/yudao-admin-vue3-edge"
     }
   ]
